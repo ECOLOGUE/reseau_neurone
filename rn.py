@@ -5,8 +5,18 @@ import speech_recognition as sr
 from nltk.tokenize import sent_tokenize
 
 # Télécharger ressources NLTK (une seule fois)
-nltk.download('punkt')
+import nltk
 
+# Télécharger ressources nécessaires
+try:
+    nltk.data.find('tokenizers/punkt')
+except LookupError:
+    nltk.download('punkt')
+
+try:
+    nltk.data.find('tokenizers/punkt_tab')
+except LookupError:
+    nltk.download('punkt_tab')
 # -------------------------------
 # Charger le fichier texte
 # -------------------------------
