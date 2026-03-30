@@ -1,17 +1,14 @@
 import streamlit as st
 import nltk
-import random
 import speech_recognition as sr
 
-from nltk.tokenize import sent_tokenize, word_tokenize
-from nltk.corpus import stopwords
+from nltk.tokenize import sent_tokenize
 
-# Télécharger ressources nltk (une seule fois)
+# Télécharger ressources NLTK (une seule fois)
 nltk.download('punkt')
-nltk.download('stopwords')
 
 # -------------------------------
-# Charger et préparer les données
+# Charger le fichier texte
 # -------------------------------
 with open("data.txt", "r", encoding="utf-8") as f:
     text = f.read().lower()
@@ -23,47 +20,67 @@ sentences = sent_tokenize(text)
 # -------------------------------
 def chatbot_response(user_input):
     user_input = user_input.lower()
-    
+
     for sentence in sentences:
         if any(word in sentence for word in user_input.split()):
             return sentence
-    
+
     return "Je ne comprends pas encore 😅"
 
 # -------------------------------
-# Fonction reconnaissance vocale
+# Fonction speech-to-text (audio file)
 # -------------------------------
-def speech_to_text():
+def speech_to_text_from_file(audio_file):
     recognizer = sr.Recognizer()
-    
-    with sr.Microphone() as source:
-        st.info("🎤 Parlez maintenant...")
-        audio = recognizer.listen(source)
-    
+
     try:
+        with sr.AudioFile(audio_file) as source:
+            audio = recognizer.record(source)
+
         text = recognizer.recognize_google(audio, language="fr-FR")
         return text
+
     except sr.UnknownValueError:
         return "Je n'ai pas compris 😕"
     except sr.RequestError:
-        return "Erreur du service vocal"
+        return "Erreur API Google 😢"
+    except Exception as e:
+        return f"Erreur : {e}"
 
 # -------------------------------
 # Interface Streamlit
 # -------------------------------
-st.title("🎙️ Chatbot Vocal")
+st.set_page_config(page_title="Chatbot Vocal", layout="centered")
 
-st.write("💬 Entrez un texte ou utilisez votre voix")
+st.title("🎙️ Chatbot Vocal Intelligent")
+st.write("💬 Écris ou envoie un audio pour discuter avec le bot")
 
-# Champ texte
-user_text = st.text_input("Tapez votre message")
+# -------------------------------
+# INPUT TEXTE
+# -------------------------------
+st.subheader("✍️ Entrée texte")
 
-# Bouton vocal
-if st.button("🎤 Parler"):
-    user_text = speech_to_text()
-    st.write("🗣️ Vous avez dit :", user_text)
+user_text = st.text_input("Tape ton message")
 
-# Réponse chatbot
 if user_text:
     response = chatbot_response(user_text)
+    st.success("🤖 Réponse : " + response)
+
+# -------------------------------
+# INPUT AUDIO
+# -------------------------------
+st.subheader("🎧 Entrée vocale (fichier audio)")
+
+audio_file = st.file_uploader("Upload un fichier audio (.wav)", type=["wav"])
+
+if audio_file is not None:
+    st.audio(audio_file)
+
+    st.info("⏳ Transcription en cours...")
+
+    user_text_audio = speech_to_text_from_file(audio_file)
+
+    st.write("🗣️ Transcription :", user_text_audio)
+
+    response = chatbot_response(user_text_audio)
     st.success("🤖 Réponse : " + response)
